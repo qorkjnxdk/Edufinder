@@ -1,0 +1,4 @@
+# Environment variables (contains sensitive API keys)
+.env
+.env.local
+.env.*.local
