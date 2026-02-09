@@ -17,7 +17,7 @@ export const geocodePostalCode = async (
   return new Promise((resolve) => {
     // Check if Google Maps API is loaded
     if (typeof window === 'undefined' || !window.google || !window.google.maps) {
-      console.error('❌ Google Maps API not loaded');
+      console.error('Google Maps API not loaded');
       resolve({
         success: false,
         error: {
@@ -28,7 +28,7 @@ export const geocodePostalCode = async (
       return;
     }
 
-    console.log(`🔍 Geocoding postal code: ${postalCode}`);
+    console.log(`Geocoding postal code: ${postalCode}`);
     const geocoder = new google.maps.Geocoder();
 
     geocoder.geocode(
@@ -37,11 +37,11 @@ export const geocodePostalCode = async (
         componentRestrictions: { country: 'SG' },
       },
       (results, status) => {
-        console.log(`📍 Geocoding status: ${status}`, results);
+        console.log(`Geocoding status: ${status}`, results);
 
         // Handle different status codes
         if (status === 'REQUEST_DENIED') {
-          console.error('❌ Google Maps API key is invalid or request was denied');
+          console.error('Google Maps API key is invalid or request was denied');
           resolve({
             success: false,
             error: {
@@ -54,7 +54,7 @@ export const geocodePostalCode = async (
         }
 
         if (status === 'OVER_QUERY_LIMIT') {
-          console.error('❌ Google Maps API quota exceeded');
+          console.error('Google Maps API quota exceeded');
           resolve({
             success: false,
             error: {
@@ -70,7 +70,7 @@ export const geocodePostalCode = async (
           const formattedAddress = results[0].formatted_address;
           const postalCodeMatch = formattedAddress.match(/\b\d{6}\b/);
 
-          console.log(`✅ Geocoding successful: ${formattedAddress}`);
+          console.log(`Geocoding successful: ${formattedAddress}`);
 
           if (postalCodeMatch && postalCodeMatch[0] === postalCode) {
             const location = results[0].geometry.location;
@@ -91,7 +91,7 @@ export const geocodePostalCode = async (
             });
           }
         } else {
-          console.error(`❌ Geocoding failed with status: ${status}`);
+          console.error(`Geocoding failed with status: ${status}`);
           resolve({
             success: false,
             error: {

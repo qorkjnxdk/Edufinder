@@ -68,27 +68,24 @@ const LocationMapWithDirections = ({ postalCode }: { postalCode: number }) => {
     setSelectedRouteIndex(0);
   };
 
-  const fetchTravelTime = (mode: google.maps.TravelMode) => {
-    if (!userCoords || !schoolCoords) return;
-
-    const service = new window.google.maps.DirectionsService();
-    service.route(
-      {
-        origin: userCoords,
-        destination: schoolCoords,
-        travelMode: mode,
-      },
-      (result, status) => {
-        if (status === 'OK' && result?.routes[0]?.legs[0]?.duration?.text) {
-          setTravelTimes((prev) => ({
-            ...prev,
-            [mode]: result.routes[0].legs[0].duration!.text,
-          }));
-        } else {
-          console.error(`Failed to fetch time for ${mode}:`, status);
+  const fetchTravelTime = (
+    origin: google.maps.LatLngLiteral,
+    destination: google.maps.LatLngLiteral,
+    mode: google.maps.TravelMode
+  ): Promise<{ mode: google.maps.TravelMode; text: string }> => {
+    return new Promise((resolve, reject) => {
+      const service = new window.google.maps.DirectionsService();
+      service.route(
+        { origin, destination, travelMode: mode },
+        (result, status) => {
+          if (status === 'OK' && result?.routes[0]?.legs[0]?.duration?.text) {
+            resolve({ mode, text: result.routes[0].legs[0].duration!.text });
+          } else {
+            reject(new Error(`Failed to fetch time for ${mode}: ${status}`));
+          }
         }
-      }
-    );
+      );
+    });
   };
 
   useEffect(() => {
@@ -97,12 +94,28 @@ const LocationMapWithDirections = ({ postalCode }: { postalCode: number }) => {
   }, [postalCode]);
 
   useEffect(() => {
-    if (userCoords && schoolCoords) {
-      fetchTravelTime(google.maps.TravelMode.DRIVING);
-      fetchTravelTime(google.maps.TravelMode.WALKING);
-      fetchTravelTime(google.maps.TravelMode.TRANSIT);
-      fetchTravelTime(google.maps.TravelMode.BICYCLING);
-    }
+    if (!userCoords || !schoolCoords) return;
+
+    const modes = [
+      google.maps.TravelMode.DRIVING,
+      google.maps.TravelMode.WALKING,
+      google.maps.TravelMode.TRANSIT,
+      google.maps.TravelMode.BICYCLING,
+    ];
+
+    Promise.allSettled(
+      modes.map((mode) => fetchTravelTime(userCoords, schoolCoords, mode))
+    ).then((results) => {
+      const updates: Partial<Record<google.maps.TravelMode, string>> = {};
+      results.forEach((r) => {
+        if (r.status === 'fulfilled') {
+          updates[r.value.mode] = r.value.text;
+        } else {
+          console.error(r.reason);
+        }
+      });
+      setTravelTimes((prev) => ({ ...prev, ...updates }));
+    });
   }, [userCoords, schoolCoords]);
 
   useEffect(() => {

@@ -118,9 +118,7 @@ const UserInfo = () => {
       </CardBox>
 
       {
-
         postalCode && <LocationMap postalCode={parseInt(postalCode)} />
-
       }
 
     </div>

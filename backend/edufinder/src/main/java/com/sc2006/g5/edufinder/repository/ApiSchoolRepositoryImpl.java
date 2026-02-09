@@ -80,8 +80,6 @@ public class ApiSchoolRepositoryImpl implements ApiSchoolRepository {
             logger.error("Failed to fetch school general information: {}", e.getMessage());
         }
 
-        sleep(2000);
-
         // Fetch school subjects
         try {
             logger.info("Fetching school subject data");
@@ -91,8 +89,6 @@ public class ApiSchoolRepositoryImpl implements ApiSchoolRepository {
             logger.error("Failed to fetch school subjects: {}", e.getMessage());
         }
 
-        sleep(2000);
-
         // Fetch school CCAs
         try {
             logger.info("Fetching school cca data");
@@ -101,8 +97,6 @@ public class ApiSchoolRepositoryImpl implements ApiSchoolRepository {
         } catch (Exception e) {
             logger.error("Failed to fetch school CCAs: {}", e.getMessage());
         }
-
-        sleep(2000);
 
         // Fetch school programmes
         try {
@@ -116,14 +110,6 @@ public class ApiSchoolRepositoryImpl implements ApiSchoolRepository {
         apiSchools = schoolMapper.toApiSchools(schoolRecords, subjectMap, ccaMap, programmeMap);
 
         logger.info("API schools refresh completed. Total schools: {}", apiSchools.size());
-    }
-
-    private void sleep(long millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     /**
@@ -150,27 +136,10 @@ public class ApiSchoolRepositoryImpl implements ApiSchoolRepository {
      * @see ApiRecord
      */
     private <R extends ApiRecord> List<R> getAllApiRecords(String firstApiEndpoint, Class<R> apiRecordClass){
-		List<R> records = new ArrayList<>();
-		String nextApiEndpoint = firstApiEndpoint;
-		int total = 1; // Initial value to fetch the first time
-
-		while(records.size() < total){
-			if (!records.isEmpty()) {
-				sleep(1000);
-			}
-			String json = apiClientService.get(API_DOMAIN + nextApiEndpoint, buildApiHeaders());
-			ApiResponse<R> response = apiResponseParser.parseApiRecord(json, apiRecordClass);
-			ApiResult<R> result = response.getResult();
-
-			List<R> nextRecords = result.getRecords();
-			records.addAll(nextRecords);
-
-			nextApiEndpoint = result.getLink().getNext();
-			total = result.getTotal();
-
-		}
-
-		return records;
+		String apiEndpoint = firstApiEndpoint + "&limit=100000";
+		String json = apiClientService.get(API_DOMAIN + apiEndpoint, buildApiHeaders());
+		ApiResponse<R> response = apiResponseParser.parseApiRecord(json, apiRecordClass);
+		return response.getResult().getRecords();
 	}
 
     /**
