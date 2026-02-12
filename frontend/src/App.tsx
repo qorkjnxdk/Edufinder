@@ -16,8 +16,8 @@ function App() {
         <SchoolProvider>
           <APIProvider apiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY} onLoad={() => console.log('Maps API has loaded.')}>
             <AuthProvider>
-                <Toaster position="top-center"/>
-                <RouterProvider router={router} />
+              <Toaster position="top-center"/>
+              <RouterProvider router={router} />
             </AuthProvider>
           </APIProvider>
         </SchoolProvider>

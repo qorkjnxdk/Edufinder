@@ -80,7 +80,7 @@ export const geocodePostalCode = async (
               data: { lat: location.lat(), lng: location.lng() },
             });
           } else {
-            console.warn('⚠️ Postal code mismatch in results');
+            console.warn('Postal code mismatch in results');
             resolve({
               success: false,
               error: {

@@ -33,18 +33,6 @@ const useSchoolFilterOptions = (schools: School[]) => {
       new Set(schools.map(s => String(s.level ?? '')).filter(Boolean))
     ).sort();
 
-    console.log('Schools length:', schools.length);
-    console.log('Sample school:', schools[0]);
-
-    console.log('Raw natureCodes:', schools.map(s => s.natureCode));
-    console.log('Processed NatureCodes:', NatureCodes);
-
-    console.log('Raw schoolTypes:', schools.map(s => s.type));
-    console.log('Processed SchoolTypes:', SchoolTypes);
-
-    console.log('Raw sessionCodes:', schools.map(s => s.sessionCode));
-    console.log('Processed SessionCodes:', SessionCodes);
-
     return { locations, CCAs, Subjects, NatureCodes, SchoolTypes, SessionCodes, Levels };
   }, [schools]);
 };

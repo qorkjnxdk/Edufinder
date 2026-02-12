@@ -4,6 +4,7 @@ import { useSchoolContext } from 'src/context/SchoolProvider.tsx';
 import { useEffect, useState } from 'react';
 import { School } from 'src/types/school/school.ts';
 
+//Filtering logic (Reruns after every filter placement/removal)
 const filterSchools = (
   schools: School[],
   searchValue: string,

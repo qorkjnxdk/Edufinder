@@ -24,11 +24,13 @@ const LocationMapWithDirections = ({ postalCode }: { postalCode: number }) => {
     TRANSIT: '',
     BICYCLING: '',
   });
+  const [allDirections, setAllDirections] = useState<Partial<Record<google.maps.TravelMode, google.maps.DirectionsResult>>>({});
   const [routes, setRoutes] = useState<google.maps.DirectionsRoute[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [directionsResult, setDirectionsResult] = useState<google.maps.DirectionsResult | null>(null);
   const { isLoggedIn } = useAuth();
 
+  //Step 1: Geocode's School Postal Code
   const handleSchoolGeocode = async () => {
     console.log('Geocoding school postal code:', postalCode);
     const result = await geocodePostalCode(postalCode.toString());
@@ -47,6 +49,7 @@ const LocationMapWithDirections = ({ postalCode }: { postalCode: number }) => {
     }
   };
 
+  //Step 2: Geocode's User Postal Code
   const handleUserGeocode = async () => {
     const userPostalCode = localStorage.getItem('postalCode');
     if (!userPostalCode) return setUserCoords(null);
@@ -68,20 +71,21 @@ const LocationMapWithDirections = ({ postalCode }: { postalCode: number }) => {
     setSelectedRouteIndex(0);
   };
 
-  const fetchTravelTime = (
+  // Helper function that returns a promise
+  const fetchDirections = (
     origin: google.maps.LatLngLiteral,
     destination: google.maps.LatLngLiteral,
     mode: google.maps.TravelMode
-  ): Promise<{ mode: google.maps.TravelMode; text: string }> => {
+  ): Promise<{ mode: google.maps.TravelMode; text: string; result: google.maps.DirectionsResult }> => {
     return new Promise((resolve, reject) => {
       const service = new window.google.maps.DirectionsService();
       service.route(
-        { origin, destination, travelMode: mode },
+        { origin, destination, travelMode: mode, provideRouteAlternatives: true },
         (result, status) => {
           if (status === 'OK' && result?.routes[0]?.legs[0]?.duration?.text) {
-            resolve({ mode, text: result.routes[0].legs[0].duration!.text });
+            resolve({ mode, text: result.routes[0].legs[0].duration!.text, result });
           } else {
-            reject(new Error(`Failed to fetch time for ${mode}: ${status}`));
+            reject(new Error(`Failed to fetch directions for ${mode}: ${status}`));
           }
         }
       );
@@ -93,53 +97,50 @@ const LocationMapWithDirections = ({ postalCode }: { postalCode: number }) => {
     handleUserGeocode();
   }, [postalCode]);
 
+
+  //Step 3: Using Promise.allSettled to parallel call APIs for directions
   useEffect(() => {
     if (!userCoords || !schoolCoords) return;
 
     const modes = [
-      google.maps.TravelMode.DRIVING,
+      google.maps.TravelMode.DRIVING, 
       google.maps.TravelMode.WALKING,
-      google.maps.TravelMode.TRANSIT,
+      google.maps.TravelMode.TRANSIT, 
       google.maps.TravelMode.BICYCLING,
     ];
 
     Promise.allSettled(
-      modes.map((mode) => fetchTravelTime(userCoords, schoolCoords, mode))
+      modes.map((mode) => fetchDirections(userCoords, schoolCoords, mode))
     ).then((results) => {
-      const updates: Partial<Record<google.maps.TravelMode, string>> = {};
+      const timeUpdates: Partial<Record<google.maps.TravelMode, string>> = {};
+      const dirUpdates: Partial<Record<google.maps.TravelMode, google.maps.DirectionsResult>> = {};
       results.forEach((r) => {
         if (r.status === 'fulfilled') {
-          updates[r.value.mode] = r.value.text;
+          timeUpdates[r.value.mode] = r.value.text;
+          dirUpdates[r.value.mode] = r.value.result;
         } else {
           console.error(r.reason);
         }
       });
-      setTravelTimes((prev) => ({ ...prev, ...updates }));
+      setTravelTimes((prev) => ({ ...prev, ...timeUpdates }));
+      setAllDirections(dirUpdates);
     });
   }, [userCoords, schoolCoords]);
 
+  //Swapping between Transport Modes
   useEffect(() => {
-    if (!userCoords || !schoolCoords || !transportationMode) return;
+    if (!transportationMode) return;
 
-    const service = new google.maps.DirectionsService();
-    service.route(
-      {
-        origin: userCoords,
-        destination: schoolCoords,
-        travelMode: transportationMode,
-        provideRouteAlternatives: true,
-      },
-      (result, status) => {
-        if (status === 'OK' && result && result.routes.length > 0) {
-          setRoutes(result.routes);
-          setSelectedRouteIndex(0);
-          setDirectionsResult(result);
-        } else {
-          console.error('Directions request failed:', status, result);
-        }
-      }
-    );
-  }, [userCoords, schoolCoords, transportationMode]);
+    const cached = allDirections[transportationMode];
+    if (cached) {
+      setRoutes(cached.routes);
+      setSelectedRouteIndex(0);
+      setDirectionsResult(cached);
+    } else {
+      setRoutes([]);
+      setDirectionsResult(null);
+    }
+  }, [transportationMode, allDirections]);
 
   const getErrorDisplay = () => {
     if (!error) return null;
@@ -215,7 +216,7 @@ const LocationMapWithDirections = ({ postalCode }: { postalCode: number }) => {
             center={schoolCoords}
             zoom={12}
           >
-
+            {/* Step 4: Rendering Directions */}
             {routes.length > 0 && directionsResult && (
               <DirectionsRenderer
                 directions={{
